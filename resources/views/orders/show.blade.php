@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Detail Pesanan #' . $order->order_number . ' - BooksVy')
+@section('title', 'Detail Pesanan #' . $order->order_number . ' - BooksFriz')
 
 @section('content')
 
@@ -83,7 +83,7 @@
     </div>
 
     <div class="col-lg-4">
-        <div class="card border-0 shadow-sm rounded-4 p-4 bg-white sticky-top" style="top: 90px;">
+        <div class="card border-0 shadow-sm rounded-4 p-4 bg-white sticky-top" style="top: 132px;">
             <h5 class="fw-bold mb-3">Ringkasan Pembayaran</h5>
 
             <div class="d-flex justify-content-between text-muted small mb-2">
@@ -108,8 +108,59 @@
                 <span class="fs-4 fw-bold text-primary">{{ formatRupiah($order->total_amount) }}</span>
             </div>
 
+            @if($order->payment_rejection_reason)
+                <div class="alert alert-warning border-0 rounded-3 small mb-3">
+                    <strong class="d-block mb-1"><i class="bi bi-exclamation-triangle-fill me-1"></i> Bukti Pembayaran Ditolak:</strong>
+                    <span>{{ $order->payment_rejection_reason }}</span>
+                </div>
+            @endif
+
+            @if($order->payment_proof_url)
+                <div class="p-3 rounded-3 bg-light border mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small fw-bold text-navy"><i class="bi bi-receipt-cutoff me-1"></i> Bukti Pembayaran</span>
+                        <a href="{{ $order->payment_proof_url }}" target="_blank" rel="noopener noreferrer" class="small text-decoration-none fw-semibold">
+                            Perbesar <i class="bi bi-box-arrow-up-right"></i>
+                        </a>
+                    </div>
+                    <a href="{{ $order->payment_proof_url }}" target="_blank" rel="noopener noreferrer" class="d-block text-center bg-white rounded-2 p-2 border">
+                        <img src="{{ $order->payment_proof_url }}" alt="Bukti Pembayaran" class="img-fluid rounded-2" style="max-height: 180px; object-fit: contain;">
+                    </a>
+                    @if($order->payment_verified_at)
+                        <small class="text-success d-block mt-2">
+                            <i class="bi bi-patch-check-fill me-1"></i> Divalidasi pada {{ $order->payment_verified_at->format('d M Y, H:i') }} WIB
+                        </small>
+                    @endif
+                </div>
+            @endif
+
+            @if(!in_array($order->order_status, ['Selesai', 'Dibatalkan']) && $order->payment_status !== 'Lunas')
+                <form method="POST" action="{{ route('orders.uploadProof', $order->id) }}" enctype="multipart/form-data" class="p-3 rounded-3 bg-light border mb-3">
+                    @csrf
+                    <label class="form-label small fw-bold text-navy mb-2">
+                        <i class="bi bi-cloud-upload me-1"></i> {{ $order->payment_proof ? 'Unggah Ulang Bukti Bayar' : 'Unggah Bukti Bayar' }}
+                    </label>
+                    <input type="file" name="payment_proof" class="form-control form-control-sm mb-2 @error('payment_proof') is-invalid @enderror" accept="image/jpeg,image/png,image/jpg,image/webp" required>
+                    @error('payment_proof')
+                        <div class="invalid-feedback d-block mb-2">{{ $message }}</div>
+                    @enderror
+                    <button type="submit" class="btn btn-navy btn-sm rounded-3 w-100 fw-semibold">
+                        <i class="bi bi-upload me-1"></i> Kirim Bukti Pembayaran
+                    </button>
+                </form>
+            @endif
+
             <div class="alert alert-info border-0 rounded-3 small mb-3">
-                <i class="bi bi-shield-check me-1"></i> Sistem <strong>Payment at Delivery</strong>: Pesanan Anda telah tercatat dan status pembayaran telah diverifikasi.
+                <i class="bi bi-shield-check me-1"></i>
+                @if($order->payment_status === 'Lunas')
+                    Pembayaran Anda telah diverifikasi Admin dan pesanan diproses untuk pengiriman.
+                @elseif($order->payment_status === 'Menunggu Pembayaran')
+                    Silakan unggah ulang bukti transfer yang valid agar Admin dapat melanjutkan pesanan Anda.
+                @elseif($order->payment_status === 'Dibatalkan')
+                    Pesanan ini telah dibatalkan.
+                @else
+                    Bukti pembayaran Anda sedang dalam antrean verifikasi Admin BooksFriz.
+                @endif
             </div>
 
             <a href="{{ route('contact') }}" class="btn btn-outline-secondary btn-sm rounded-pill py-2 w-100">

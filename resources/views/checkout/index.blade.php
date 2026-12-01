@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Checkout - Payment at Delivery - BooksVy')
+@section('title', 'Checkout - Payment at Delivery - BooksFriz')
 
 @section('content')
 
@@ -38,7 +38,7 @@
     </div>
 @endif
 
-<form method="POST" action="{{ route('checkout.process') }}">
+<form method="POST" action="{{ route('checkout.process') }}" enctype="multipart/form-data">
     @csrf
     <div class="row g-4 mb-5">
         <!-- Kolom Formulir Pengiriman & Pembayaran -->
@@ -82,7 +82,7 @@
                 </div>
 
                 <p class="small text-muted mb-3">
-                    Pilih saluran pembayaran Anda. Saat menekan tombol <strong>Bayar Sekarang</strong>, transaksi langsung berstatus <strong>Lunas</strong> dan pesanan segera diproses untuk dikirim:
+                    Pilih saluran pembayaran Anda, lakukan transfer sesuai total tagihan, lalu <strong>unggah foto/screenshot bukti pembayaran</strong> agar dapat divalidasi oleh Admin BooksFriz:
                 </p>
 
                 <div class="d-flex flex-column gap-2 mb-3">
@@ -90,7 +90,7 @@
                         <input type="radio" name="payment_channel" value="Transfer Bank BCA" {{ old('payment_channel', 'Transfer Bank BCA') === 'Transfer Bank BCA' ? 'checked' : '' }} class="form-check-input mt-0">
                         <div class="flex-grow-1">
                             <strong class="d-block text-dark">Bank BCA (Virtual Account / Transfer)</strong>
-                            <span class="small text-muted">No. Rekening: <strong>8830-1234-5678</strong> a/n Toko Buku BooksVy</span>
+                            <span class="small text-muted">No. Rekening: <strong>8830-1234-5678</strong> a/n Toko Buku BooksFriz</span>
                         </div>
                         <i class="bi bi-bank fs-4 text-primary"></i>
                     </label>
@@ -99,7 +99,7 @@
                         <input type="radio" name="payment_channel" value="Transfer Bank Mandiri" {{ old('payment_channel') === 'Transfer Bank Mandiri' ? 'checked' : '' }} class="form-check-input mt-0">
                         <div class="flex-grow-1">
                             <strong class="d-block text-dark">Bank Mandiri</strong>
-                            <span class="small text-muted">No. Rekening: <strong>137-00-9876543-2</strong> a/n BooksVy Indonesia</span>
+                            <span class="small text-muted">No. Rekening: <strong>137-00-9876543-2</strong> a/n BooksFriz Indonesia</span>
                         </div>
                         <i class="bi bi-bank2 fs-4 text-primary"></i>
                     </label>
@@ -108,7 +108,7 @@
                         <input type="radio" name="payment_channel" value="Transfer Bank BRI" {{ old('payment_channel') === 'Transfer Bank BRI' ? 'checked' : '' }} class="form-check-input mt-0">
                         <div class="flex-grow-1">
                             <strong class="d-block text-dark">Bank BRI</strong>
-                            <span class="small text-muted">No. Rekening: <strong>0206-01-002345-50-8</strong> a/n BooksVy Indonesia</span>
+                            <span class="small text-muted">No. Rekening: <strong>0206-01-002345-50-8</strong> a/n BooksFriz Indonesia</span>
                         </div>
                         <i class="bi bi-building fs-4 text-primary"></i>
                     </label>
@@ -117,21 +117,52 @@
                         <input type="radio" name="payment_channel" value="QRIS Instant" {{ old('payment_channel') === 'QRIS Instant' ? 'checked' : '' }} class="form-check-input mt-0">
                         <div class="flex-grow-1">
                             <strong class="d-block text-dark">QRIS (Gopay / OVO / Dana / ShopeePay / BCA Mobile)</strong>
-                            <span class="small text-muted">Pindai kode QRIS dinamis pada halaman konfirmasi setelah checkout</span>
+                            <span class="small text-muted">Transfer / scan QRIS BooksFriz lalu lampirkan screenshot bukti bayar di bawah ini</span>
                         </div>
                         <i class="bi bi-qr-code-scan fs-4 text-primary"></i>
                     </label>
+                </div>
+
+                <!-- Upload Bukti Pembayaran (Wajib) -->
+                <div class="p-3 rounded-4 border bg-light mt-3">
+                    <label class="form-label small fw-bold text-navy mb-2" for="payment_proof_input">
+                        <i class="bi bi-receipt-cutoff me-1 text-primary"></i> Unggah Bukti Pembayaran / Transfer <span class="text-danger">*</span>
+                    </label>
+                    <input type="file"
+                           name="payment_proof"
+                           id="payment_proof_input"
+                           class="form-control @error('payment_proof') is-invalid @enderror"
+                           accept="image/jpeg,image/png,image/jpg,image/webp"
+                           required>
+                    <div class="d-flex justify-content-between align-items-center mt-2">
+                        <small class="text-muted" style="font-size: 0.76rem;">
+                            Format wajib: JPG, JPEG, PNG, atau WEBP (Maks. 2 MB).
+                        </small>
+                        <button type="button" id="btnResetPaymentProof" class="btn btn-link btn-sm text-danger p-0 text-decoration-none d-none">
+                            <i class="bi bi-x-circle me-1"></i> Hapus file
+                        </button>
+                    </div>
+                    <div id="paymentProofClientError" class="text-danger small mt-1 d-none"></div>
+                    @error('payment_proof')
+                        <div class="text-danger small mt-1">{{ $message }}</div>
+                    @enderror
+
+                    <div id="paymentProofPreviewWrap" class="mt-3 d-none text-center bg-white p-3 rounded-3 border">
+                        <small class="d-block text-muted mb-2 fw-semibold">Pratinjau Bukti Pembayaran:</small>
+                        <img id="paymentProofPreviewImg" src="" alt="Preview Bukti Pembayaran" class="img-fluid rounded-3 shadow-sm" style="max-height: 220px; object-fit: contain;">
+                    </div>
                 </div>
             </div>
         </div>
 
         <!-- Kolom Ringkasan Pesanan & Tombol Konfirmasi -->
         <div class="col-lg-5">
-            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white checkout-summary-card">
-                <h5 class="fw-bold mb-3 d-flex align-items-center justify-content-between">
-                    <span>Ringkasan Pesanan</span>
-                    <span class="badge bg-light text-secondary border">{{ $totalCount }} Buku</span>
-                </h5>
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white checkout-summary-card">
+                <div class="p-3 px-4 text-white d-flex align-items-center justify-content-between" style="background: linear-gradient(135deg, var(--bvy-navy-900) 0%, var(--bvy-navy-800) 100%);">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-bag-check me-2 text-info"></i>Ringkasan Pesanan</h5>
+                    <span class="badge rounded-pill px-3 py-1" style="background: rgba(56, 189, 248, 0.2); color: #BAE6FD;">{{ $totalCount }} Buku</span>
+                </div>
+                <div class="p-4">
 
                 <div class="order-items-scroll mb-3" style="max-height: 260px; overflow-y: auto;">
                     @foreach ($cartItems as $bId => $item)
@@ -167,16 +198,87 @@
                     <span class="fs-4 fw-bold text-primary">{{ formatRupiah($totalPrice) }}</span>
                 </div>
 
-                <button type="submit" class="btn btn-success rounded-pill py-3 fw-bold w-100 shadow-sm mb-2 fs-5">
-                    <i class="bi bi-wallet2 me-2"></i> Bayar Sekarang ({{ formatRupiah($totalPrice) }})
+                <button type="submit" class="btn btn-navy rounded-3 py-3 fw-bold w-100 shadow-sm mb-2 fs-6">
+                    <i class="bi bi-cloud-upload me-2"></i> Kirim Pesanan &amp; Bukti Bayar ({{ formatRupiah($totalPrice) }})
                 </button>
 
-                <a href="{{ route('cart.index') }}" class="btn btn-outline-secondary btn-sm rounded-pill py-2 w-100">
+                <a href="{{ route('cart.index') }}" class="btn btn-outline-secondary btn-sm rounded-3 py-2 w-100">
                     <i class="bi bi-arrow-left me-1"></i> Kembali ke Keranjang
                 </a>
+                </div>
             </div>
         </div>
     </div>
 </form>
 
+@endsection
+
+@section('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const proofInput = document.getElementById('payment_proof_input');
+    const previewWrap = document.getElementById('paymentProofPreviewWrap');
+    const previewImg = document.getElementById('paymentProofPreviewImg');
+    const clientErr = document.getElementById('paymentProofClientError');
+    const resetBtn = document.getElementById('btnResetPaymentProof');
+
+    if (!proofInput) return;
+
+    function resetProofPreview(errMsg) {
+        proofInput.value = '';
+        if (previewWrap) previewWrap.classList.add('d-none');
+        if (previewImg) previewImg.src = '';
+        if (resetBtn) resetBtn.classList.add('d-none');
+        if (clientErr) {
+            if (errMsg) {
+                clientErr.textContent = errMsg;
+                clientErr.classList.remove('d-none');
+            } else {
+                clientErr.textContent = '';
+                clientErr.classList.add('d-none');
+            }
+        }
+    }
+
+    proofInput.addEventListener('change', function () {
+        const file = this.files[0];
+        if (!file) {
+            resetProofPreview('');
+            return;
+        }
+
+        const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
+        const maxSizeBytes = 2 * 1024 * 1024;
+
+        if (!allowedTypes.includes(file.type)) {
+            resetProofPreview('Format file tidak valid! Gunakan gambar JPG, JPEG, PNG, atau WEBP.');
+            return;
+        }
+
+        if (file.size > maxSizeBytes) {
+            resetProofPreview('Ukuran file terlalu besar (' + (file.size / 1024 / 1024).toFixed(2) + ' MB). Maksimal 2 MB.');
+            return;
+        }
+
+        if (clientErr) {
+            clientErr.textContent = '';
+            clientErr.classList.add('d-none');
+        }
+
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+            if (previewImg) previewImg.src = ev.target.result;
+            if (previewWrap) previewWrap.classList.remove('d-none');
+            if (resetBtn) resetBtn.classList.remove('d-none');
+        };
+        reader.readAsDataURL(file);
+    });
+
+    if (resetBtn) {
+        resetBtn.addEventListener('click', function () {
+            resetProofPreview('');
+        });
+    }
+});
+</script>
 @endsection

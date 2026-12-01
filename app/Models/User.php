@@ -25,7 +25,6 @@ class User extends Authenticatable
         'email',
         'password',
         'phone',
-        'NIK',
         'address',
         'role',
         'created_at',
@@ -83,5 +82,13 @@ class User extends Authenticatable
     public function cart()
     {
         return $this->hasOne(UserCart::class, 'user_id');
+    }
+
+    /**
+     * Relasi One-to-Many: Satu User dapat mengirim banyak Pesan Kontak.
+     */
+    public function messages()
+    {
+        return $this->hasMany(ContactMessage::class, 'user_id');
     }
 }

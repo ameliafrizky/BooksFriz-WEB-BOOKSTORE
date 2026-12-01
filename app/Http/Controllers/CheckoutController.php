@@ -9,6 +9,7 @@ use App\Models\UserCart;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class CheckoutController extends Controller
 {
@@ -35,18 +36,39 @@ class CheckoutController extends Controller
             return redirect()->route('cart.index')->with('danger', 'Tidak ada buku yang dipilih atau produk yang dipilih stoknya telah habis. Silakan pilih buku yang tersedia.');
         }
 
-        // Validasi stok terkini untuk buku yang dipilih
+        // Validasi stok & sinkronkan harga terkini untuk buku yang dipilih
+        $rawCart = session()->get('cart', []);
+        $cartSynced = false;
         foreach ($cartItems as $bookId => $item) {
             $book = Book::find($bookId);
-            $currentStock = $book ? $book->stock : 0;
+            if (!$book) {
+                return redirect()->route('cart.index')->with('danger', 'Maaf, buku "' . $item['title'] . '" sudah tidak tersedia di katalog. Silakan hapus dari keranjang.');
+            }
 
+            $currentStock = (int)$book->stock;
             if ($currentStock <= 0) {
-                return redirect()->route('cart.index')->with('danger', 'Maaf, buku "' . $item['title'] . '" saat ini stoknya telah habis. Silakan pilih buku lain atau hapus dari keranjang.');
+                return redirect()->route('cart.index')->with('danger', 'Maaf, buku "' . $book->title . '" saat ini stoknya telah habis. Silakan pilih buku lain atau hapus dari keranjang.');
             }
 
             if ($item['qty'] > $currentStock) {
-                return redirect()->route('cart.index')->with('warning', 'Jumlah pesanan untuk buku "' . $item['title'] . '" melebihi stok yang tersedia (' . $currentStock . ' unit).');
+                return redirect()->route('cart.index')->with('warning', 'Jumlah pesanan untuk buku "' . $book->title . '" melebihi stok yang tersedia (' . $currentStock . ' unit).');
             }
+
+            $livePrice = (float)$book->price;
+            $cartItems[$bookId]['title'] = $book->title;
+            $cartItems[$bookId]['price'] = $livePrice;
+            $cartItems[$bookId]['cover_image'] = $book->cover_image;
+
+            if (isset($rawCart[$bookId])) {
+                $rawCart[$bookId]['title'] = $book->title;
+                $rawCart[$bookId]['price'] = $livePrice;
+                $rawCart[$bookId]['cover_image'] = $book->cover_image;
+                $cartSynced = true;
+            }
+        }
+
+        if ($cartSynced) {
+            session()->put('cart', $rawCart);
         }
 
         // Hitung total harga dan jumlah buku
@@ -67,18 +89,24 @@ class CheckoutController extends Controller
      */
     public function process(Request $request)
     {
-        // 1. Validasi Input Pengiriman
+        // 1. Validasi Input Pengiriman & Bukti Pembayaran
         $validated = $request->validate([
             'recipient_name'   => 'required|string|max:100',
             'recipient_phone'  => ['required', 'string', 'max:15', 'regex:/^[0-9]{8,15}$/'],
             'shipping_address' => 'required|string',
-            'payment_channel'  => 'required|string',
+            'payment_channel'  => 'required|string|in:Transfer Bank BCA,Transfer Bank Mandiri,Transfer Bank BRI,QRIS Instant',
+            'payment_proof'    => 'required|image|mimes:jpeg,png,jpg,webp|max:2048',
             'notes'            => 'nullable|string',
         ], [
             'recipient_name.required'   => 'Nama penerima wajib diisi.',
             'recipient_phone.required'  => 'Nomor telepon/WhatsApp penerima wajib diisi.',
             'recipient_phone.regex'     => 'Nomor telepon/WhatsApp hanya boleh berupa angka dan maksimal 15 digit (minimal 8 digit).',
             'shipping_address.required' => 'Alamat pengiriman lengkap wajib diisi.',
+            'payment_channel.in'        => 'Saluran pembayaran yang dipilih tidak valid.',
+            'payment_proof.required'    => 'Bukti pembayaran (foto/screenshot transfer) wajib diunggah.',
+            'payment_proof.image'       => 'File bukti pembayaran harus berupa gambar yang valid.',
+            'payment_proof.mimes'       => 'Format bukti pembayaran harus JPG, JPEG, PNG, atau WEBP.',
+            'payment_proof.max'         => 'Ukuran file bukti pembayaran maksimal 2 MB.',
         ]);
 
         // 2. Ambil item yang akan di-checkout
@@ -88,9 +116,11 @@ class CheckoutController extends Controller
             return redirect()->route('cart.index')->with('danger', 'Tidak ada item yang dapat diproses untuk checkout.');
         }
 
+        $proofFilename = null;
+
         try {
             // 3. Jalankan Database Transaction agar konsistensi data dan stok terjamin
-            $order = DB::transaction(function () use ($validated, $cartItems) {
+            $order = DB::transaction(function () use ($request, $validated, $cartItems, &$proofFilename) {
                 $actualBooks = [];
                 $realTotalPrice = 0;
 
@@ -106,8 +136,15 @@ class CheckoutController extends Controller
                     $realTotalPrice += ((float)$book->price * $item['qty']);
                 }
 
-                // Buat nomor pesanan unik
-                $orderNumber = 'BVY-' . date('Ymd') . '-' . strtoupper(substr(uniqid(), -5));
+                // Upload bukti pembayaran setelah seluruh stok dipastikan tersedia
+                if ($request->hasFile('payment_proof')) {
+                    $proofFilename = Order::storePaymentProof($request->file('payment_proof'));
+                }
+
+                // Buat nomor pesanan unik BooksFriz
+                do {
+                    $orderNumber = 'BFR-' . date('Ymd') . '-' . strtoupper(Str::random(5));
+                } while (Order::where('order_number', $orderNumber)->exists());
                 $paymentDesc = 'Payment at Delivery (' . $validated['payment_channel'] . ')';
 
                 // Simpan data induk pesanan ke tabel `orders`
@@ -118,8 +155,9 @@ class CheckoutController extends Controller
                     'recipient_phone'  => $validated['recipient_phone'],
                     'shipping_address' => $validated['shipping_address'],
                     'payment_method'   => $paymentDesc,
-                    'payment_status'   => 'Lunas',
-                    'order_status'     => 'Sedang Diproses',
+                    'payment_proof'    => $proofFilename,
+                    'payment_status'   => 'Sudah Dibayar (Menunggu Verifikasi)',
+                    'order_status'     => 'Menunggu Konfirmasi',
                     'total_amount'     => $realTotalPrice,
                     'notes'            => $validated['notes'] ?? null,
                     'created_at'       => now(),
@@ -163,9 +201,10 @@ class CheckoutController extends Controller
             });
 
             return redirect()->route('orders.success', $order->id)
-                ->with('success', 'Pembayaran berhasil! Pesanan #' . $order->order_number . ' telah berstatus Lunas dan segera kami proses.');
+                ->with('success', 'Pesanan #' . $order->order_number . ' berhasil dibuat! Bukti pembayaran Anda telah diunggah dan sedang menunggu verifikasi Admin.');
 
         } catch (\Exception $e) {
+            Order::deletePaymentProofFile($proofFilename);
             return back()->withInput()->with('danger', 'Gagal memproses pesanan: ' . $e->getMessage());
         }
     }

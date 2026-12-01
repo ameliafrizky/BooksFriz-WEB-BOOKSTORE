@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', '403 - Akses Dibatasi | BooksVy Security')
+@section('title', '403 - Akses Dibatasi | BooksFriz Security')
 
 @section('content')
 <div class="row justify-content-center my-5 py-3">
@@ -75,7 +75,7 @@
 
             <!-- Footer Security Note -->
             <div class="mt-4 pt-3 text-muted" style="font-size: 0.75rem;">
-                <i class="bi bi-lock-fill text-success me-1"></i> Dilindungi oleh BooksVy Middleware Security Guard • Laravel 12
+                <i class="bi bi-lock-fill text-success me-1"></i> Dilindungi oleh BooksFriz Middleware Security Guard • Laravel 12
             </div>
 
         </div>

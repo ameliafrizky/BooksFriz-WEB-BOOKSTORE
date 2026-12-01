@@ -47,4 +47,42 @@ class OrderController extends Controller
 
         return view('orders.success', compact('order'));
     }
+
+    /**
+     * Unggah atau unggah ulang bukti pembayaran oleh pemilik pesanan.
+     */
+    public function uploadProof(Request $request, $id)
+    {
+        $order = Order::where('user_id', Auth::id())->findOrFail($id);
+
+        if (in_array($order->order_status, ['Selesai', 'Dibatalkan']) || $order->payment_status === 'Lunas') {
+            return back()->with('warning', 'Bukti pembayaran tidak dapat diubah karena status pesanan sudah ' . $order->payment_status . '.');
+        }
+
+        $request->validate([
+            'payment_proof' => 'required|image|mimes:jpeg,png,jpg,webp|max:2048',
+        ], [
+            'payment_proof.required' => 'Silakan pilih file gambar bukti pembayaran terlebih dahulu.',
+            'payment_proof.image'    => 'File bukti pembayaran harus berupa gambar yang valid.',
+            'payment_proof.mimes'    => 'Format bukti pembayaran harus JPG, JPEG, PNG, atau WEBP.',
+            'payment_proof.max'      => 'Ukuran file bukti pembayaran maksimal 2 MB.',
+        ]);
+
+        $oldProof = $order->payment_proof;
+        $newProof = Order::storePaymentProof($request->file('payment_proof'));
+
+        $order->update([
+            'payment_proof'            => $newProof,
+            'payment_status'           => 'Sudah Dibayar (Menunggu Verifikasi)',
+            'payment_verified_at'      => null,
+            'payment_rejection_reason' => null,
+            'order_status'             => 'Menunggu Konfirmasi',
+        ]);
+
+        if ($oldProof && $oldProof !== $newProof) {
+            Order::deletePaymentProofFile($oldProof);
+        }
+
+        return back()->with('success', 'Bukti pembayaran berhasil diunggah dan sedang menunggu verifikasi Admin.');
+    }
 }

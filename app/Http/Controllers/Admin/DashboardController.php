@@ -19,7 +19,8 @@ class DashboardController extends Controller
 
         $recentOrders = Order::with('user')->orderBy('id', 'desc')->limit(6)->get();
         $criticalStockBooks = Book::where('stock', '<=', 3)->orderBy('stock', 'asc')->limit(6)->get();
-        $unreadMessagesCount = ContactMessage::where('status', 'Menunggu Tanggapan')->count();
+        $unreadMessagesCount = ContactMessage::whereIn('status', ['Menunggu Tanggapan', 'Menunggu Respon'])->count();
+        $pendingVerificationCount = Order::where('payment_status', 'Sudah Dibayar (Menunggu Verifikasi)')->count();
 
         return view('admin.dashboard', compact(
             'totalRevenue',
@@ -28,7 +29,8 @@ class DashboardController extends Controller
             'totalUsers',
             'recentOrders',
             'criticalStockBooks',
-            'unreadMessagesCount'
+            'unreadMessagesCount',
+            'pendingVerificationCount'
         ));
     }
 }

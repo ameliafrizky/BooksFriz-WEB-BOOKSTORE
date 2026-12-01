@@ -12,7 +12,7 @@ class ContactController extends Controller
     public function index(Request $request)
     {
         if (!Auth::check()) {
-            return redirect()->route('login')->with('warning', 'Silakan masuk (login) atau daftar akun terlebih dahulu untuk menghubungi Admin BooksVy.');
+            return redirect()->route('login')->with('warning', 'Silakan masuk (login) atau daftar akun terlebih dahulu untuk menghubungi Admin BooksFriz.');
         }
 
         $userId = Auth::id();
@@ -32,7 +32,7 @@ class ContactController extends Controller
     public function store(Request $request)
     {
         if (!Auth::check()) {
-            return redirect()->route('login')->with('warning', 'Silakan masuk (login) atau daftar akun terlebih dahulu untuk menghubungi Admin BooksVy.');
+            return redirect()->route('login')->with('warning', 'Silakan masuk (login) atau daftar akun terlebih dahulu untuk menghubungi Admin BooksFriz.');
         }
 
         $user = Auth::user();
@@ -64,6 +64,6 @@ class ContactController extends Controller
         ]);
 
         return redirect()->route('contact', ['tab' => 'my_messages'])
-            ->with('success', 'Pesan Anda berhasil dikirimkan ke Admin BooksVy! Tanggapan resmi dari Admin akan muncul di sini pada tab Riwayat Pesan.');
+            ->with('success', 'Pesan Anda berhasil dikirimkan ke Admin BooksFriz! Tanggapan resmi dari Admin akan muncul di sini pada tab Riwayat Pesan.');
     }
 }

@@ -16,7 +16,14 @@ class CategoryController extends Controller
 
     public function store(Request $request)
     {
-        $cleanName = trim($request->input('name'));
+        $validated = $request->validate([
+            'name'        => 'required|string|max:100',
+            'description' => 'nullable|string',
+        ], [
+            'name.required' => 'Nama kategori wajib diisi.',
+        ]);
+
+        $cleanName = trim($validated['name']);
 
         // Cek duplikasi kategori yang sama (case-insensitive & trim spasi)
         $duplicate = Category::whereRaw('LOWER(TRIM(name)) = ?', [strtolower($cleanName)])->first();
@@ -27,13 +34,6 @@ class CategoryController extends Controller
                 ->with('danger', 'Gagal menambahkan! Kategori "' . $cleanName . '" sudah terdaftar. Anda tidak dapat menambahkan kategori yang sama.')
                 ->withErrors(['name' => 'Kategori dengan nama "' . $cleanName . '" sudah ada di daftar kategori.']);
         }
-
-        $validated = $request->validate([
-            'name'        => 'required|string|max:100',
-            'description' => 'nullable|string',
-        ], [
-            'name.required' => 'Nama kategori wajib diisi.',
-        ]);
 
         Category::create([
             'name'        => $cleanName,
@@ -47,7 +47,15 @@ class CategoryController extends Controller
     public function update(Request $request, $id)
     {
         $category = Category::findOrFail($id);
-        $cleanName = trim($request->input('name'));
+
+        $validated = $request->validate([
+            'name'        => 'required|string|max:100',
+            'description' => 'nullable|string',
+        ], [
+            'name.required' => 'Nama kategori wajib diisi.',
+        ]);
+
+        $cleanName = trim($validated['name']);
 
         // Cek jika nama kategori sudah digunakan oleh kategori lain (case-insensitive & trim spasi)
         $duplicate = Category::where('id', '!=', $id)
@@ -60,13 +68,6 @@ class CategoryController extends Controller
                 ->with('danger', 'Gagal memperbarui! Kategori "' . $cleanName . '" sudah ada.')
                 ->withErrors(['name' => 'Kategori dengan nama "' . $cleanName . '" sudah digunakan.']);
         }
-
-        $validated = $request->validate([
-            'name'        => 'required|string|max:100',
-            'description' => 'nullable|string',
-        ], [
-            'name.required' => 'Nama kategori wajib diisi.',
-        ]);
 
         $category->update([
             'name'        => $cleanName,

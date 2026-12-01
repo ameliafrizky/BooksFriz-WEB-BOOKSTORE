@@ -61,7 +61,7 @@ if (!function_exists('bookCoverHtml')) {
                 $src = $uploadUrl . htmlspecialchars($coverFile);
                 return "<img src=\"{$src}\" alt=\"" . htmlspecialchars($altTitle) . "\" class=\"rounded-2 shadow-sm {$extraClass}\" style=\"width:52px;height:70px;object-fit:cover;\">";
             }
-            return "<div class=\"rounded-2 shadow-sm {$extraClass}\" style=\"width:52px;height:70px;background:#f4f1eb;display:flex;align-items:center;justify-content:center;border:1px dashed #c8bfae;\"><i class=\"bi bi-book text-muted\" style=\"font-size:1.4rem;\"></i></div>";
+            return "<div class=\"rounded-2 shadow-sm {$extraClass}\" style=\"width:52px;height:70px;background:#e8effa;display:flex;align-items:center;justify-content:center;border:1px dashed #93b4df;\"><i class=\"bi bi-book text-primary\" style=\"font-size:1.35rem;\"></i></div>";
         }
 
         if ($mode === 'detail') {
@@ -70,7 +70,7 @@ if (!function_exists('bookCoverHtml')) {
                 return "<img src=\"{$src}\" alt=\"" . htmlspecialchars($altTitle) . "\" class=\"img-fluid w-100 {$extraClass}\" style=\"object-fit:cover;aspect-ratio:3/4;\">";
             }
             $label = htmlspecialchars($altTitle);
-            return "<div style=\"aspect-ratio:3/4;background:linear-gradient(145deg,#f4f1eb,#ede8de);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.75rem;color:#b0a48e;padding:2rem;border-radius:12px;\"><i class=\"bi bi-book-half\" style=\"font-size:4rem;opacity:.5;\"></i><span style=\"font-weight:700;font-size:.9rem;text-align:center;text-transform:uppercase;letter-spacing:.4px;opacity:.7;\">{$label}</span></div>";
+            return "<div style=\"aspect-ratio:3/4;background:linear-gradient(145deg,#e2e9f3,#cfd9e8);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.75rem;color:#1b3b6f;padding:2rem;border-radius:14px;\"><i class=\"bi bi-book-half\" style=\"font-size:4rem;opacity:.65;\"></i><span style=\"font-weight:700;font-size:.9rem;text-align:center;text-transform:uppercase;letter-spacing:.4px;opacity:.85;\">{$label}</span></div>";
         }
 
         return '';

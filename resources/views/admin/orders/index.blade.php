@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Kelola Pesanan - Admin BooksVy')
+@section('title', 'Kelola Pesanan - Admin BooksFriz')
 
 @section('content')
 
@@ -69,7 +69,14 @@
                             <small class="text-muted">{{ $ord->recipient_phone }}</small>
                         </td>
                         <td class="fw-bold text-dark">{{ formatRupiah($ord->total_amount) }}</td>
-                        <td>{!! renderPaymentStatusBadge($ord->payment_status) !!}</td>
+                        <td>
+                            {!! renderPaymentStatusBadge($ord->payment_status) !!}
+                            @if($ord->payment_proof)
+                                <small class="d-block text-muted mt-1" style="font-size: 0.72rem;">
+                                    <i class="bi bi-image text-primary me-1"></i>Ada Bukti Bayar
+                                </small>
+                            @endif
+                        </td>
                         <td>{!! renderOrderStatusBadge($ord->order_status) !!}</td>
                         <td class="text-center">
                             <a href="{{ route('admin.orders.show', $ord->id) }}" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm text-nowrap">

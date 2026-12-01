@@ -21,6 +21,7 @@ class Banner extends Model
         'image',
         'image_2',
         'image_3',
+        'link',
         'sort_order',
         'is_active',
         'created_at',

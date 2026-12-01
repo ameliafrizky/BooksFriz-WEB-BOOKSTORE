@@ -19,7 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->redirectTo(
             guests: '/login',
-            users: fn (Request $request) => (Auth::check() && Auth::user()->isAdmin()) ? '/admin' : '/'
+            users: fn (Request $request) => $request->user()?->isAdmin() ? '/admin' : '/'
         );
     })
     ->withExceptions(function (Exceptions $exceptions): void {

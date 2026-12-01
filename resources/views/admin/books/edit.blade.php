@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Edit Buku #' . $book->id . ' - Admin BooksVy')
+@section('title', 'Edit Buku #' . $book->id . ' - Admin BooksFriz')
 
 @section('content')
 
@@ -62,7 +62,7 @@
                 <div class="row g-3 mb-3">
                     <div class="col-md-6">
                         <label class="form-label small fw-semibold text-muted">Harga (Rp) <span class="text-danger">*</span></label>
-                        <input type="number" name="price" class="form-control" value="{{ old('price', (int)$book->price) }}" min="0" step="500" required>
+                        <input type="number" name="price" class="form-control" value="{{ old('price', (int)$book->price) }}" min="100" step="1" required>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label small fw-semibold text-muted">Stok Buku <span class="text-danger">*</span></label>

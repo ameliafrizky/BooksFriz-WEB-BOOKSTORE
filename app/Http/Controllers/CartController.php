@@ -14,7 +14,12 @@ class CartController extends Controller
      */
     public function index()
     {
+        if (Auth::check() && Auth::user()->isAdmin()) {
+            return redirect()->route('admin.dashboard')->with('info', 'Akun Administrator tidak memiliki keranjang belanja.');
+        }
+
         $cart = session()->get('cart', []);
+        $cartUpdated = false;
         $totalPrice = 0;
         $totalItemsCount = 0;
         $stockData = [];
@@ -22,10 +27,24 @@ class CartController extends Controller
         $outOfStockNames = [];
         $exceededStockNames = [];
 
-        // Periksa status stok setiap item di keranjang
+        // Periksa status stok & sinkronkan harga/judul terbaru setiap item di keranjang
         foreach ($cart as $bookId => $item) {
             $book = Book::find($bookId);
-            $curStock = $book ? $book->stock : 0;
+            if ($book) {
+                $livePrice = (float)$book->price;
+                if (($item['title'] ?? '') !== $book->title
+                    || (float)($item['price'] ?? 0) !== $livePrice
+                    || ($item['cover_image'] ?? null) !== $book->cover_image
+                ) {
+                    $cart[$bookId]['title'] = $book->title;
+                    $cart[$bookId]['price'] = $livePrice;
+                    $cart[$bookId]['cover_image'] = $book->cover_image;
+                    $item = $cart[$bookId];
+                    $cartUpdated = true;
+                }
+            }
+
+            $curStock = $book ? (int)$book->stock : 0;
             $isOut = ($curStock <= 0);
             $isExceeded = (!$isOut && $item['qty'] > $curStock);
 
@@ -45,6 +64,11 @@ class CartController extends Controller
 
             $totalPrice += ($item['price'] * $item['qty']);
             $totalItemsCount += $item['qty'];
+        }
+
+        if ($cartUpdated) {
+            session()->put('cart', $cart);
+            $this->syncUserCart($cart);
         }
 
         // Pisahkan item yang masih tersedia dan item yang stoknya habis (diletakkan di bawah)
@@ -101,7 +125,7 @@ class CartController extends Controller
     {
         $isAjax = $request->ajax() || $request->wantsJson() || $request->input('format') === 'json';
 
-        // 1. Wajib Login
+        // 1. Wajib Login & Bukan Administrator
         if (!Auth::check()) {
             if ($isAjax) {
                 return response()->json([
@@ -112,6 +136,14 @@ class CartController extends Controller
                 ]);
             }
             return redirect()->route('login')->with('warning', 'Silakan masuk (login) terlebih dahulu.');
+        }
+
+        if (Auth::user()->isAdmin()) {
+            $msg = 'Akun Administrator tidak dapat melakukan pembelian buku.';
+            if ($isAjax) {
+                return response()->json(['success' => false, 'message' => $msg]);
+            }
+            return redirect()->route('admin.dashboard')->with('info', $msg);
         }
 
         // 2. Cek Buku di Database
@@ -156,9 +188,12 @@ class CartController extends Controller
             return back()->with('warning', $msg);
         }
 
-        // 5. Simpan ke Keranjang Session
+        // 5. Simpan ke Keranjang Session & sinkronkan metadata buku terbaru
         if (isset($cart[$bookId])) {
             $cart[$bookId]['qty'] += $qty;
+            $cart[$bookId]['title'] = $book->title;
+            $cart[$bookId]['price'] = (float)$book->price;
+            $cart[$bookId]['cover_image'] = $book->cover_image;
         } else {
             $cart[$bookId] = [
                 'id'          => $book->id,
@@ -197,6 +232,27 @@ class CartController extends Controller
     public function update(Request $request)
     {
         $isAjax = $request->ajax() || $request->wantsJson() || $request->input('format') === 'json';
+
+        if (!Auth::check()) {
+            if ($isAjax) {
+                return response()->json([
+                    'success'      => false,
+                    'requireLogin' => true,
+                    'redirect'     => route('login'),
+                    'message'      => 'Sesi login Anda telah berakhir. Silakan masuk kembali.'
+                ]);
+            }
+            return redirect()->route('login')->with('warning', 'Silakan masuk terlebih dahulu.');
+        }
+
+        if (Auth::user()->isAdmin()) {
+            $msg = 'Akun Administrator tidak dapat mengelola keranjang belanja.';
+            if ($isAjax) {
+                return response()->json(['success' => false, 'message' => $msg]);
+            }
+            return redirect()->route('admin.dashboard')->with('info', $msg);
+        }
+
         $bookId = (int)$request->input('book_id', 0);
         $qty = (int)$request->input('qty', 1);
         $cart = session()->get('cart', []);
@@ -227,21 +283,26 @@ class CartController extends Controller
             return redirect()->route('cart.index')->with('info', 'Item telah dihapus dari keranjang belanja.');
         }
 
-        // Periksa batasan stok buku
+        // Periksa batasan stok & sinkronkan data buku
         $book = Book::find($bookId);
-        if ($book && $book->stock <= 0) {
+        if (!$book || $book->stock <= 0) {
+            $bookTitle = $book ? $book->title : ($cart[$bookId]['title'] ?? 'Buku ini');
             if ($isAjax) {
-                return response()->json(['success' => false, 'message' => "Buku '{$book->title}' telah habis stoknya (0 unit)."]);
+                return response()->json(['success' => false, 'message' => "Buku '{$bookTitle}' saat ini tidak tersedia atau telah habis stoknya (0 unit)."]);
             }
-            return redirect()->route('cart.index')->with('danger', "Buku '{$book->title}' telah habis stoknya. Silakan hapus item tersebut dari keranjang.");
+            return redirect()->route('cart.index')->with('danger', "Buku '{$bookTitle}' tidak tersedia atau telah habis stoknya. Silakan hapus item tersebut dari keranjang.");
         }
+
+        $cart[$bookId]['title'] = $book->title;
+        $cart[$bookId]['price'] = (float)$book->price;
+        $cart[$bookId]['cover_image'] = $book->cover_image;
 
         $warning = false;
         $message = 'Jumlah buku berhasil diperbarui.';
 
         // Jika qty melebihi stok yang ada, sesuaikan dengan sisa stok
-        if ($book && $qty > $book->stock) {
-            $cart[$bookId]['qty'] = $book->stock;
+        if ($qty > $book->stock) {
+            $cart[$bookId]['qty'] = (int)$book->stock;
             $warning = true;
             $message = "Jumlah pesanan untuk '{$book->title}' disesuaikan dengan sisa stok ({$book->stock} buku).";
         } else {
@@ -260,10 +321,11 @@ class CartController extends Controller
                 'warning'               => $warning,
                 'bookId'                => $bookId,
                 'qty'                   => $cart[$bookId]['qty'],
+                'price'                 => $cart[$bookId]['price'],
                 'itemSubtotal'          => $itemSubtotal,
                 'itemSubtotalFormatted' => formatRupiah($itemSubtotal),
                 'cartCount'             => $cartCount,
-                'maxStock'              => $book ? $book->stock : 999,
+                'maxStock'              => (int)$book->stock,
                 'message'               => $message
             ]);
         }

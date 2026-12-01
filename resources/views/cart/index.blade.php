@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Keranjang Belanja - BooksVy')
+@section('title', 'Keranjang Belanja - BooksFriz')
 
 @section('content')
 
@@ -210,8 +210,11 @@
 
         <!-- Kolom Ringkasan Belanja -->
         <div class="col-lg-4">
-            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white cart-summary-card">
-                <h5 class="fw-bold mb-3">Ringkasan Tagihan</h5>
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white cart-summary-card">
+                <div class="p-3 px-4 text-white" style="background: linear-gradient(135deg, var(--bvy-navy-900) 0%, var(--bvy-navy-800) 100%);">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-receipt-cutoff me-2 text-info"></i>Ringkasan Tagihan</h5>
+                </div>
+                <div class="p-4">
 
                 <form method="POST" action="{{ route('checkout.index') }}" id="checkoutForm">
                     @csrf
@@ -248,7 +251,7 @@
                             <i class="bi bi-info-circle me-1"></i> Centang minimal 1 produk yang tersedia untuk checkout.
                         </div>
                     @else
-                        <a href="{{ route('login') }}" class="btn btn-primary rounded-pill py-2 fw-semibold w-100 shadow-sm">
+                        <a href="{{ route('login') }}" class="btn btn-primary rounded-3 py-2 fw-semibold w-100 shadow-sm">
                             <i class="bi bi-box-arrow-in-right me-1"></i> Masuk (Login) untuk Checkout
                         </a>
                         <div class="text-center mt-2 small text-muted">
@@ -256,6 +259,7 @@
                         </div>
                     @endauth
                 </form>
+                </div>
             </div>
         </div>
     </div>
@@ -423,12 +427,21 @@ document.addEventListener('DOMContentLoaded', function () {
             if (btnMinus) btnMinus.disabled = false;
             if (btnPlus) btnPlus.disabled = false;
 
+            if (data.redirect) {
+                window.location.href = data.redirect;
+                return;
+            }
+
             if (data.success) {
                 input.value = data.qty;
+                input.dataset.lastSentQty = data.qty;
 
                 const checkbox = document.querySelector('.item-checkbox[data-book-id="' + bookId + '"]');
                 if (checkbox) {
                     checkbox.setAttribute('data-qty', data.qty);
+                    if (data.price !== undefined) {
+                        checkbox.setAttribute('data-price', data.price);
+                    }
                 }
 
                 const subtotalEl = document.getElementById('subtotal-' + bookId);
@@ -508,8 +521,10 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     document.querySelectorAll('.cart-qty-input').forEach(function (input) {
+        input.dataset.lastSentQty = input.value;
+
         input.addEventListener('keydown', function (e) {
-            if (['-', '+', 'e', 'E', '.'].includes(e.key)) {
+            if (['-', '+', 'e', 'E', '.', ','].includes(e.key)) {
                 e.preventDefault();
             }
             if (e.key === 'Enter') {
@@ -544,37 +559,29 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
 
-        input.addEventListener('change', function () {
-            const bookId = this.getAttribute('data-book-id');
-            let val = parseInt(this.value, 10);
-            const max = parseInt(this.getAttribute('max')) || 999;
-            const min = parseInt(this.getAttribute('min')) || 1;
+        function commitQtyInput(el) {
+            const bookId = el.getAttribute('data-book-id');
+            let val = parseInt(el.value, 10);
+            const max = parseInt(el.getAttribute('max')) || 999;
+            const min = parseInt(el.getAttribute('min')) || 1;
             if (isNaN(val) || val < min) {
                 val = min;
-                this.value = min;
+                el.value = min;
             } else if (val > max) {
                 val = max;
-                this.value = max;
+                el.value = max;
             }
-            updateCartItemQty(bookId, val);
+            if (String(val) !== String(el.dataset.lastSentQty)) {
+                updateCartItemQty(bookId, val);
+            }
+        }
+
+        input.addEventListener('change', function () {
+            commitQtyInput(this);
         });
 
         input.addEventListener('blur', function () {
-            const bookId = this.getAttribute('data-book-id');
-            let val = parseInt(this.value, 10);
-            const max = parseInt(this.getAttribute('max')) || 999;
-            const min = parseInt(this.getAttribute('min')) || 1;
-            if (isNaN(val) || val < min) {
-                val = min;
-                this.value = min;
-                updateCartItemQty(bookId, val);
-            }
-        });
-        input.addEventListener('keydown', function (e) {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                this.blur();
-            }
+            commitQtyInput(this);
         });
     });
 

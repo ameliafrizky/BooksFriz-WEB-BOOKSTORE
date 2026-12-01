@@ -1,13 +1,13 @@
 @extends('layouts.app')
 
-@section('title', 'Pesanan Saya - BooksVy')
+@section('title', 'Pesanan Saya - BooksFriz')
 
 @section('content')
 
 <div class="d-flex align-items-center justify-content-between mb-4">
     <div>
         <h3 class="fw-bold mb-1"><i class="bi bi-receipt text-primary me-2"></i>Riwayat Pesanan Saya</h3>
-        <p class="text-muted small mb-0">Daftar transaksi dan status pemesanan buku Anda di BooksVy</p>
+        <p class="text-muted small mb-0">Daftar transaksi dan status pemesanan buku Anda di BooksFriz</p>
     </div>
     <a href="{{ route('home') }}" class="btn btn-outline-primary btn-sm rounded-pill px-3">
         <i class="bi bi-plus-lg me-1"></i> Beli Buku Baru
@@ -21,7 +21,7 @@
                 <i class="bi bi-bag-x" style="font-size: 5rem;"></i>
             </div>
             <h4 class="fw-bold">Belum Ada Riwayat Pesanan</h4>
-            <p class="text-muted small mb-4">Anda belum pernah melakukan pemesanan buku di BooksVy.</p>
+            <p class="text-muted small mb-4">Anda belum pernah melakukan pemesanan buku di BooksFriz.</p>
             <a href="{{ route('home') }}" class="btn btn-primary rounded-pill px-4 py-2 shadow-sm">
                 <i class="bi bi-book me-1"></i> Jelajahi Katalog Buku Sekarang
             </a>

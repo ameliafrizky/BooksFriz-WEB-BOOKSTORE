@@ -75,6 +75,7 @@ Route::middleware(['auth', 'customer'])->group(function () {
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
     Route::get('/orders/{id}', [OrderController::class, 'show'])->name('orders.show');
     Route::get('/orders/{id}/success', [OrderController::class, 'success'])->name('orders.success');
+    Route::post('/orders/{id}/payment-proof', [OrderController::class, 'uploadProof'])->name('orders.uploadProof');
 
     // Pengaturan Akun & Profil
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -90,7 +91,7 @@ Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
 
     // Manajemen Master Data Buku (CRUD Buku)
-    Route::resource('books', AdminBookController::class);
+    Route::resource('books', AdminBookController::class)->except(['show']);
 
     // Manajemen Kategori Buku
     Route::resource('categories', AdminCategoryController::class)->except(['create', 'show', 'edit']);
@@ -99,6 +100,8 @@ Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
     Route::get('/orders', [AdminOrderController::class, 'index'])->name('orders.index');
     Route::get('/orders/{id}', [AdminOrderController::class, 'show'])->name('orders.show');
     Route::post('/orders/{id}/status', [AdminOrderController::class, 'updateStatus'])->name('orders.updateStatus');
+    Route::post('/orders/{id}/approve-payment', [AdminOrderController::class, 'approvePayment'])->name('orders.approvePayment');
+    Route::post('/orders/{id}/reject-payment', [AdminOrderController::class, 'rejectPayment'])->name('orders.rejectPayment');
 
     // Manajemen Pesan Masuk dari Pelanggan
     Route::resource('messages', AdminMessageController::class)->only(['index', 'show', 'destroy']);

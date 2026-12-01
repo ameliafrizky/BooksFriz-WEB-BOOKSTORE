@@ -63,7 +63,7 @@ class OrderController extends Controller
         }
 
         $validated = $request->validate([
-            'payment_status' => 'required|in:Lunas,Dibatalkan',
+            'payment_status' => 'required|in:Menunggu Pembayaran,Sudah Dibayar (Menunggu Verifikasi),Lunas,Dibatalkan',
             'order_status'   => 'required|in:Menunggu Konfirmasi,Sedang Diproses,Sedang Dikirim,Selesai,Dibatalkan',
         ]);
 
@@ -71,15 +71,15 @@ class OrderController extends Controller
         $newOrderStatus = $validated['order_status'];
         $newPaymentStatus = $validated['payment_status'];
 
-        // Fitur Smart Auto-Sync:
+        // Fitur Smart Auto-Sync & Validasi Bukti Pembayaran:
         // 1. Jika pesanan dibatalkan (atau pembayaran dibatalkan), keduanya menjadi "Dibatalkan"
         if ($newOrderStatus === 'Dibatalkan' || $newPaymentStatus === 'Dibatalkan') {
             $newOrderStatus = 'Dibatalkan';
             $newPaymentStatus = 'Dibatalkan';
         }
-        // 2. Jika pengiriman sudah "Selesai", status pembayaran dipastikan "Lunas"
-        elseif ($newOrderStatus === 'Selesai') {
-            $newPaymentStatus = 'Lunas';
+        // 2. Pesanan hanya boleh dikirim/diselesaikan jika pembayaran sudah divalidasi Lunas
+        elseif (in_array($newOrderStatus, ['Sedang Dikirim', 'Selesai']) && $newPaymentStatus !== 'Lunas') {
+            return back()->with('warning', 'Pesanan belum dapat diubah ke "' . $newOrderStatus . '" sebelum bukti pembayaran divalidasi dan berstatus Lunas.');
         }
 
         try {
@@ -112,8 +112,10 @@ class OrderController extends Controller
 
                 // Simpan pembaruan status ke database
                 $order->update([
-                    'payment_status' => $newPaymentStatus,
-                    'order_status'   => $newOrderStatus,
+                    'payment_status'           => $newPaymentStatus,
+                    'order_status'             => $newOrderStatus,
+                    'payment_verified_at'      => $newPaymentStatus === 'Lunas' ? ($order->payment_verified_at ?? now()) : null,
+                    'payment_rejection_reason' => $newPaymentStatus === 'Lunas' ? null : $order->payment_rejection_reason,
                 ]);
             });
 
@@ -121,5 +123,57 @@ class OrderController extends Controller
         } catch (\Exception $e) {
             return back()->with('danger', $e->getMessage());
         }
+    }
+
+    /**
+     * Menyetujui bukti pembayaran pelanggan -> Lunas & Sedang Diproses.
+     */
+    public function approvePayment($id)
+    {
+        $order = Order::findOrFail($id);
+
+        if (in_array($order->order_status, ['Selesai', 'Dibatalkan'])) {
+            return back()->with('warning', 'Pesanan berstatus "' . $order->order_status . '" tidak dapat divalidasi lagi.');
+        }
+
+        if (empty($order->payment_proof)) {
+            return back()->with('warning', 'Pesanan ini belum memiliki file bukti pembayaran.');
+        }
+
+        $order->update([
+            'payment_status'           => 'Lunas',
+            'payment_verified_at'      => now(),
+            'payment_rejection_reason' => null,
+            'order_status'             => $order->order_status === 'Menunggu Konfirmasi' ? 'Sedang Diproses' : $order->order_status,
+        ]);
+
+        return back()->with('success', 'Bukti pembayaran #' . $order->order_number . ' disetujui! Status pembayaran kini Lunas.');
+    }
+
+    /**
+     * Menolak bukti pembayaran yang tidak valid/buram -> Meminta pelanggan unggah ulang.
+     */
+    public function rejectPayment(Request $request, $id)
+    {
+        $order = Order::findOrFail($id);
+
+        if (in_array($order->order_status, ['Selesai', 'Dibatalkan']) || $order->payment_status === 'Lunas') {
+            return back()->with('warning', 'Pembayaran untuk pesanan ini tidak dapat ditolak.');
+        }
+
+        $validated = $request->validate([
+            'payment_rejection_reason' => 'required|string|max:500',
+        ], [
+            'payment_rejection_reason.required' => 'Alasan penolakan bukti pembayaran wajib diisi.',
+        ]);
+
+        $order->update([
+            'payment_status'           => 'Menunggu Pembayaran',
+            'order_status'             => 'Menunggu Konfirmasi',
+            'payment_verified_at'      => null,
+            'payment_rejection_reason' => trim($validated['payment_rejection_reason']),
+        ]);
+
+        return back()->with('info', 'Bukti pembayaran #' . $order->order_number . ' ditolak. Pelanggan diminta mengunggah ulang bukti transfer.');
     }
 }

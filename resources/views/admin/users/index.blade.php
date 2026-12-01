@@ -1,12 +1,12 @@
 @extends('layouts.admin')
 
-@section('title', 'Daftar Pengguna - BooksVy Admin')
+@section('title', 'Daftar Pengguna - BooksFriz Admin')
 
 @section('content')
 <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4 gap-2">
     <div>
         <h3 class="fw-bold mb-1"><i class="bi bi-people text-primary me-2"></i>Daftar Pengguna Terdaftar</h3>
-        <p class="text-muted small mb-0">Kelola akun pelanggan dan hak akses administrator BooksVy</p>
+        <p class="text-muted small mb-0">Kelola akun pelanggan dan hak akses administrator BooksFriz</p>
     </div>
 </div>
 

@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
 
 class ProfileController extends Controller
 {
@@ -49,9 +48,9 @@ class ProfileController extends Controller
             'address' => $validated['address'] ?? null,
         ];
 
-        // 3. Jika pengguna mengisi password baru
+        // 3. Jika pengguna mengisi password baru (otomatis di-hash oleh cast 'hashed' di User model)
         if (!empty($validated['password'])) {
-            $updateData['password'] = Hash::make($validated['password']);
+            $updateData['password'] = $validated['password'];
         }
 
         // 4. Update data pengguna di database

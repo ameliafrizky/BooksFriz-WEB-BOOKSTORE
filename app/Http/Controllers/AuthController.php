@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Book;
 use App\Models\User;
 use App\Models\UserCart;
 use Illuminate\Http\Request;
@@ -58,33 +59,55 @@ class AuthController extends Controller
             // -----------------------------------------------------------------
             $userId = Auth::id();
             $userCartRecord = UserCart::where('user_id', $userId)->first();
-            $userCart = ($userCartRecord && is_array($userCartRecord->cart_data)) 
-                ? $userCartRecord->cart_data 
+            $userCart = ($userCartRecord && is_array($userCartRecord->cart_data))
+                ? $userCartRecord->cart_data
                 : [];
 
             // Gabungkan barang yang dimasukkan sebelum login ke keranjang akun
             if (!empty($guestCart)) {
                 foreach ($guestCart as $bId => $item) {
                     if (isset($userCart[$bId])) {
-                        $userCart[$bId]['qty'] += (int)($item['qty'] ?? 1);
+                        $userCart[$bId]['qty'] = (int)($userCart[$bId]['qty'] ?? 0) + (int)($item['qty'] ?? 1);
                     } else {
                         $userCart[$bId] = $item;
                     }
                 }
             }
 
-            // Simpan keranjang gabungan ke Session & Database
-            session()->put('cart', $userCart);
-            UserCart::updateOrCreate(
-                ['user_id' => $userId],
-                ['cart_data' => $userCart]
-            );
+            // Sinkronkan harga/judul terbaru dari database dan batasi qty sesuai stok jika tersedia
+            foreach ($userCart as $bId => $item) {
+                $book = Book::find($bId);
+                if ($book) {
+                    $userCart[$bId]['id'] = $book->id;
+                    $userCart[$bId]['title'] = $book->title;
+                    $userCart[$bId]['price'] = (float)$book->price;
+                    $userCart[$bId]['cover_image'] = $book->cover_image;
+                    if ($book->stock > 0 && (int)($userCart[$bId]['qty'] ?? 1) > $book->stock) {
+                        $userCart[$bId]['qty'] = $book->stock;
+                    }
+                }
+            }
+
+            // Simpan keranjang gabungan ke Session & Database (khusus pelanggan)
+            if (!Auth::user()->isAdmin()) {
+                session()->put('cart', $userCart);
+                UserCart::updateOrCreate(
+                    ['user_id' => $userId],
+                    ['cart_data' => $userCart]
+                );
+            } else {
+                session()->forget('cart');
+            }
 
             // -----------------------------------------------------------------
             // 4. PENGALIHAN HALAMAN BERDASARKAN PERAN (ROLE)
             // -----------------------------------------------------------------
             // Kasus A: Jika yang login adalah Administrator -> ke Panel Admin
             if (Auth::user()->isAdmin()) {
+                $intended = session()->get('url.intended');
+                if ($intended && !str_contains($intended, '/admin')) {
+                    session()->forget('url.intended');
+                }
                 return redirect()->intended(route('admin.dashboard'))
                     ->with('success', 'Selamat datang di Panel Administrasi, ' . Auth::user()->name . '!');
             }
@@ -116,7 +139,9 @@ class AuthController extends Controller
     public function showRegister()
     {
         if (Auth::check()) {
-            return redirect()->route('home');
+            return Auth::user()->isAdmin()
+                ? redirect()->route('admin.dashboard')
+                : redirect()->route('home');
         }
 
         return view('auth.register');
@@ -175,7 +200,7 @@ class AuthController extends Controller
         $request->session()->regenerate();
 
         return redirect()->route('home')
-            ->with('success', 'Pendaftaran akun berhasil! Selamat datang di BooksVy, ' . $user->name . '.');
+            ->with('success', 'Pendaftaran akun berhasil! Selamat datang di BooksFriz, ' . $user->name . '.');
     }
 
     /**

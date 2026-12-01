@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Kelola Pesanan #' . $order->order_number . ' - Admin BooksVy')
+@section('title', 'Kelola Pesanan #' . $order->order_number . ' - Admin BooksFriz')
 
 @section('content')
 
@@ -77,7 +77,7 @@
                             } elseif (str_starts_with($cleanPhone, '8')) {
                                 $cleanPhone = '62' . $cleanPhone;
                             }
-                            $waMsg = "Halo Kak {$order->recipient_name},\n\nTerima kasih telah berbelanja di BooksVy! 📚\n\nKami mengonfirmasi pesanan Anda:\n• No. Pesanan: #{$order->order_number}\n• Status: {$order->order_status}\n• Pembayaran: {$order->payment_status} ({$order->payment_method})\n• Total: " . formatRupiah($order->total_amount) . "\n• Alamat Pengiriman: {$order->shipping_address}\n\nPesanan Anda saat ini sedang kami tangani. Jika ada pertanyaan seputar pesanan, kakak bisa langsung membalas pesan ini ya. Terima kasih! 🙏";
+                            $waMsg = "Halo Kak {$order->recipient_name},\n\nTerima kasih telah berbelanja di BooksFriz! 📚\n\nKami mengonfirmasi pesanan Anda:\n• No. Pesanan: #{$order->order_number}\n• Status: {$order->order_status}\n• Pembayaran: {$order->payment_status} ({$order->payment_method})\n• Total: " . formatRupiah($order->total_amount) . "\n• Alamat Pengiriman: {$order->shipping_address}\n\nPesanan Anda saat ini sedang kami tangani. Jika ada pertanyaan seputar pesanan, kakak bisa langsung membalas pesan ini ya. Terima kasih! 🙏";
                             $waUrl = "https://wa.me/{$cleanPhone}?text=" . rawurlencode($waMsg);
                         @endphp
                         <a href="{{ $waUrl }}" target="_blank" rel="noopener noreferrer" class="btn btn-success btn-sm rounded-pill px-3 py-1 shadow-sm d-inline-flex align-items-center gap-1 text-white" style="font-size: 0.78rem;">
@@ -102,7 +102,78 @@
     <div class="col-lg-4">
         @php
             $isCompleted = $isCompleted ?? ($order->order_status === 'Selesai');
+            $isCancelled = ($order->order_status === 'Dibatalkan');
         @endphp
+
+        <!-- Card Validasi Bukti Pembayaran -->
+        <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0 text-navy"><i class="bi bi-receipt-cutoff me-2 text-primary"></i>Bukti Pembayaran</h5>
+                {!! renderPaymentStatusBadge($order->payment_status) !!}
+            </div>
+
+            @if($order->payment_proof_url)
+                <div class="p-2 bg-light rounded-3 border text-center mb-3">
+                    <a href="{{ $order->payment_proof_url }}" target="_blank" rel="noopener noreferrer" title="Buka gambar penuh">
+                        <img src="{{ $order->payment_proof_url }}" alt="Bukti Pembayaran #{{ $order->order_number }}" class="img-fluid rounded-3 shadow-sm" style="max-height: 240px; object-fit: contain;">
+                    </a>
+                    <div class="mt-2">
+                        <a href="{{ $order->payment_proof_url }}" target="_blank" rel="noopener noreferrer" class="small fw-semibold text-decoration-none">
+                            <i class="bi bi-arrows-fullscreen me-1"></i> Lihat Ukuran Penuh
+                        </a>
+                    </div>
+                </div>
+            @else
+                <div class="alert alert-warning border-0 rounded-3 small mb-3">
+                    <i class="bi bi-exclamation-circle me-1"></i> Belum ada file bukti pembayaran yang diunggah untuk pesanan ini.
+                </div>
+            @endif
+
+            @if($order->payment_verified_at)
+                <div class="alert alert-success border-0 rounded-3 small mb-0">
+                    <i class="bi bi-patch-check-fill me-1"></i> Tervalidasi Lunas pada {{ $order->payment_verified_at->format('d M Y, H:i') }} WIB
+                </div>
+            @endif
+
+            @if($order->payment_rejection_reason)
+                <div class="alert alert-warning border-0 rounded-3 small mb-3">
+                    <strong class="d-block">Alasan Penolakan Terakhir:</strong>
+                    <span>{{ $order->payment_rejection_reason }}</span>
+                </div>
+            @endif
+
+            @if(!$isCompleted && !$isCancelled && $order->payment_status !== 'Lunas')
+                <div class="d-grid gap-2 mt-2">
+                    @if($order->payment_proof)
+                        <form method="POST" action="{{ route('admin.orders.approvePayment', $order->id) }}">
+                            @csrf
+                            <button type="submit" class="btn btn-success rounded-pill py-2 fw-semibold w-100 shadow-sm">
+                                <i class="bi bi-check-circle-fill me-1"></i> Validasi &amp; Setujui (Lunas)
+                            </button>
+                        </form>
+                    @endif
+
+                    <button type="button" class="btn btn-outline-danger btn-sm rounded-pill py-2 fw-semibold" data-bs-toggle="collapse" data-bs-target="#rejectPaymentBox">
+                        <i class="bi bi-x-circle me-1"></i> Tolak Bukti Pembayaran
+                    </button>
+                </div>
+
+                <div class="collapse mt-3 @error('payment_rejection_reason') show @enderror" id="rejectPaymentBox">
+                    <form method="POST" action="{{ route('admin.orders.rejectPayment', $order->id) }}" class="p-3 bg-light rounded-3 border">
+                        @csrf
+                        <label class="form-label small fw-semibold text-danger">Alasan Penolakan <span class="text-danger">*</span></label>
+                        <textarea name="payment_rejection_reason" rows="2" class="form-control form-control-sm mb-2 @error('payment_rejection_reason') is-invalid @enderror" placeholder="Contoh: Nominal transfer tidak sesuai atau gambar buram" required>{{ old('payment_rejection_reason') }}</textarea>
+                        @error('payment_rejection_reason')
+                            <div class="invalid-feedback d-block mb-2">{{ $message }}</div>
+                        @enderror
+                        <button type="submit" class="btn btn-danger btn-sm rounded-3 w-100 fw-semibold">
+                            Kirim Penolakan ke Pelanggan
+                        </button>
+                    </form>
+                </div>
+            @endif
+        </div>
+
         <!-- Card Update Status Pesanan -->
         <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
             <h5 class="fw-bold mb-3">Pembaruan Status Pesanan</h5>
@@ -127,11 +198,12 @@
                 <div class="mb-3">
                     <label class="form-label small fw-semibold text-muted" for="paymentStatusSelect">Status Pembayaran</label>
                     <select name="payment_status" id="paymentStatusSelect" class="form-select {{ $isCompleted ? 'bg-light' : '' }}" {{ $isCompleted ? 'disabled' : '' }}>
-                        <!-- Sesuai permintaan user: hanya ada 'Lunas' dan 'Batal' saja -->
+                        <option value="Menunggu Pembayaran" {{ $order->payment_status === 'Menunggu Pembayaran' ? 'selected' : '' }}>Menunggu Pembayaran</option>
+                        <option value="Sudah Dibayar (Menunggu Verifikasi)" {{ $order->payment_status === 'Sudah Dibayar (Menunggu Verifikasi)' ? 'selected' : '' }}>Sudah Dibayar (Menunggu Verifikasi)</option>
                         <option value="Lunas" {{ $order->payment_status === 'Lunas' ? 'selected' : '' }}>Lunas</option>
                         <option value="Dibatalkan" {{ in_array($order->payment_status, ['Dibatalkan', 'Batal']) ? 'selected' : '' }}>Batal</option>
                     </select>
-                    <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">Pilihan status: Lunas dan Batal</small>
+                    <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">Pesanan hanya bisa dikirim/selesai jika pembayaran Lunas</small>
                 </div>
 
                 <div class="mb-3">
@@ -209,15 +281,17 @@ document.addEventListener('DOMContentLoaded', function () {
                 paymentSelect.value = 'Dibatalkan';
                 showNotice("Status pembayaran otomatis disinkronkan ke 'Batal' karena pesanan dibatalkan.");
             }
-        } else if (val === 'Selesai') {
+        } else if (val === 'Sedang Dikirim' || val === 'Selesai') {
             if (paymentSelect.value !== 'Lunas') {
                 paymentSelect.value = 'Lunas';
-                showNotice("Status pembayaran otomatis disinkronkan ke 'Lunas' untuk pesanan yang telah selesai.");
+                showNotice("Status pembayaran otomatis disinkronkan ke 'Lunas' agar pesanan dapat diproses ke tahap '" + val + "'.");
+            } else {
+                hideNotice();
             }
-        } else if (['Menunggu Konfirmasi', 'Sedang Diproses', 'Sedang Dikirim'].includes(val)) {
+        } else if (['Menunggu Konfirmasi', 'Sedang Diproses'].includes(val)) {
             if (paymentSelect.value === 'Dibatalkan') {
-                paymentSelect.value = 'Lunas';
-                showNotice("Status pembayaran otomatis disinkronkan ke 'Lunas' karena pesanan aktif kembali.");
+                paymentSelect.value = 'Sudah Dibayar (Menunggu Verifikasi)';
+                showNotice("Status pembayaran disesuaikan karena pesanan diaktifkan kembali.");
             } else {
                 hideNotice();
             }

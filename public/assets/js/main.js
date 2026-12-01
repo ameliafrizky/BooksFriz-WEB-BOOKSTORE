@@ -1,5 +1,5 @@
 /**
- * BooksVy - JavaScript Helper & Interactive Enhancements
+ * BooksFriz - JavaScript Helper & Interactive Enhancements
  */
 
 // Global Helpers for Cart & Notifications
@@ -81,13 +81,13 @@ function showCartToast(message, isSuccess = true) {
         const iconEl = toastEl.querySelector('.toast-body i');
         if (iconEl) {
             if (isSuccess) {
-                iconEl.className = 'bi bi-check-circle-fill text-warning fs-5';
+                iconEl.className = 'bi bi-check-circle-fill text-info fs-5';
             } else {
                 iconEl.className = 'bi bi-exclamation-triangle-fill text-danger fs-5';
             }
         }
 
-        const btnLihat = toastEl.querySelector('a.btn-warning');
+        const btnLihat = toastEl.querySelector('a.btn-warning, a.btn-accent-sky');
         if (btnLihat) {
             if (window.location.pathname.includes('/cart')) {
                 btnLihat.classList.add('d-none');
@@ -334,8 +334,13 @@ document.addEventListener('DOMContentLoaded', function () {
     // 1. Image Preview saat upload cover buku
     const coverInput = document.getElementById('cover_image_input');
     const coverPreview = document.getElementById('cover_image_preview');
+    const coverPlaceholder = document.getElementById('cover_placeholder');
 
-    if (coverInput && coverPreview) {
+    if (coverInput && coverPreview && !coverInput.dataset.boundPreview) {
+        coverInput.dataset.boundPreview = 'true';
+        const initialSrc = coverPreview.getAttribute('src') || '';
+        const hadInitialImage = !coverPreview.classList.contains('d-none') && initialSrc !== '';
+
         coverInput.addEventListener('change', function (e) {
             const file = e.target.files[0];
             if (file) {
@@ -343,8 +348,23 @@ document.addEventListener('DOMContentLoaded', function () {
                 reader.onload = function (event) {
                     coverPreview.src = event.target.result;
                     coverPreview.classList.remove('d-none');
+                    if (coverPlaceholder) {
+                        coverPlaceholder.classList.add('d-none');
+                    }
                 };
                 reader.readAsDataURL(file);
+            } else if (hadInitialImage) {
+                coverPreview.src = initialSrc;
+                coverPreview.classList.remove('d-none');
+                if (coverPlaceholder) {
+                    coverPlaceholder.classList.add('d-none');
+                }
+            } else {
+                coverPreview.src = '';
+                coverPreview.classList.add('d-none');
+                if (coverPlaceholder) {
+                    coverPlaceholder.classList.remove('d-none');
+                }
             }
         });
     }
@@ -584,7 +604,7 @@ document.addEventListener('DOMContentLoaded', function () {
             headingEl.textContent = categoryId ? `Kategori: ${categoryName || 'Koleksi Terpilih'}` : 'Semua Koleksi Buku';
         }
         if (countEl) {
-            countEl.textContent = `Menampilkan ${visibleCount} judul buku di BooksVy`;
+            countEl.textContent = `Menampilkan ${visibleCount} judul buku di BooksFriz`;
         }
 
         // Toggle Empty State
@@ -637,20 +657,22 @@ document.addEventListener('DOMContentLoaded', function () {
             const categoryFromData = btn.dataset.category !== undefined ? btn.dataset.category : null;
             const targetCategory = categoryFromData !== null ? categoryFromData : categoryFromParam;
 
-            // 3. Category Filter Action (from banner button or category chip)
-            if (targetCategory !== null || href.includes('#katalog')) {
+            // 3. Category Filter Action (only intercept in-page #katalog anchors without query string)
+            if (href === '#katalog' || (targetCategory !== null && btn.classList.contains('category-chip') && !href.includes('?'))) {
                 e.preventDefault();
 
                 // Apply category filter instantly
                 const catId = targetCategory ? targetCategory : '';
                 const catName = btn.dataset.categoryName || btn.textContent.trim();
-                window.filterCatalogByCategory(catId, catId ? catName : '');
+                if (href !== '#katalog') {
+                    window.filterCatalogByCategory(catId, catId ? catName : '');
+                }
 
                 // Smooth Scroll to #katalog without page reload
                 const katalogEl = document.getElementById('katalog');
                 if (katalogEl) {
-                    const navbar = document.querySelector('.app-navbar');
-                    const navHeight = navbar ? navbar.offsetHeight : 70;
+                    const navbar = document.querySelector('.bvy-header-wrapper') || document.querySelector('.app-navbar');
+                    const navHeight = navbar ? navbar.offsetHeight : 80;
                     const targetPosition = katalogEl.getBoundingClientRect().top + window.pageYOffset - (navHeight + 20);
 
                     window.scrollTo({
@@ -676,8 +698,8 @@ document.addEventListener('DOMContentLoaded', function () {
                     const targetEl = document.getElementById(targetId);
                     if (targetEl) {
                         e.preventDefault();
-                        const navbar = document.querySelector('.app-navbar');
-                        const navHeight = navbar ? navbar.offsetHeight : 70;
+                        const navbar = document.querySelector('.bvy-header-wrapper') || document.querySelector('.app-navbar');
+                        const navHeight = navbar ? navbar.offsetHeight : 80;
                         const targetPosition = targetEl.getBoundingClientRect().top + window.pageYOffset - (navHeight + 25);
 
                         window.scrollTo({

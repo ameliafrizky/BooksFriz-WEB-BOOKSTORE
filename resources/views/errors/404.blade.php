@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', '404 - Halaman Tidak Ditemukan | BooksVy')
+@section('title', '404 - Halaman Tidak Ditemukan | BooksFriz')
 
 @section('content')
 <div class="row justify-content-center my-5 py-3">
