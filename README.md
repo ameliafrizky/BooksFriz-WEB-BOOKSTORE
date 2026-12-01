@@ -5,7 +5,7 @@
 ![Landing Page](Screenshoot/01_landing_page.png)
 
 ### 2. Dashboard Administrator
-![Admin Dashboard](Screenshoot/08_admin_dashboard.png)
+![Admin Dashboard](Screenshoot/07_admin_dashboard.png)
 
 ### 3. Keranjang Belanja (Interactive Cart)
 ![Keranjang Belanja](Screenshoot/03_keranjang_belanja.png)
