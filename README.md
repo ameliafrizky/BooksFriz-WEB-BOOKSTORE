@@ -2,19 +2,34 @@
 ## 📸 Tangkapan Layar (Screenshots)
 
 ### 1. Halaman Depan / Landing Page
-![Landing Page](https://github.com/ameliafrizky/BooksFriz-WEB-BOOKSTORE/raw/refs/heads/main/Screenshoot/01_landing_page.jpg)
+![Landing Page](Screenshoot/01_landing_page.png)
 
 ### 2. Dashboard Administrator
-![Admin Dashboard](https://github.com/ameliafrizky/BooksFriz-WEB-BOOKSTORE/raw/refs/heads/main/Screenshoot/08_admin_dashboard.png)
+![Admin Dashboard](Screenshoot/08_admin_dashboard.png)
 
 ### 3. Keranjang Belanja (Interactive Cart)
-![Keranjang Belanja](https://github.com/ameliafrizky/BooksFriz-WEB-BOOKSTORE/raw/refs/heads/main/Screenshoot/03_keranjang_belanja.jpg)
+![Keranjang Belanja](Screenshoot/03_keranjang_belanja.png)
 
 ### 4. Checkout & Transaksi
-![Checkout Pesanan](https://github.com/ameliafrizky/BooksFriz-WEB-BOOKSTORE/raw/refs/heads/main/Screenshoot/05_checkout_pesanan.jpg)
+![Checkout Pesanan](Screenshoot/05_checkout_pesanan.png)
 
 ### 5. Tambah Buku Baru (Panel Admin)
-![Admin Tambah Buku](https://github.com/ameliafrizky/BooksFriz-WEB-BOOKSTORE/raw/refs/heads/main/Screenshoot/10_admin_tambah_buku.jpg)
+![Admin Tambah Buku](Screenshoot/10_admin_tambah_buku.png)
 
 ### 6. Kelola Kategori Buku
-![Admin Kelola Kategori](https://github.com/ameliafrizky/BooksFriz-WEB-BOOKSTORE/raw/refs/heads/main/Screenshoot/11_admin_kelola_kategori.png)
+![Admin Kelola Kategori](Screenshoot/11_admin_kelola_kategori.png)
+
+### 7. Hubungi Admin & Tiket Bantuan
+![Hubungi Admin](Screenshoot/02_hubungi_admin.png)
+
+### 8. Pesan Masuk dari Pelanggan (Admin)
+![Admin Pesan Masuk](Screenshoot/09_admin_pesan_masuk.png)
+
+### 9. Tentang BooksVy
+![Tentang Kami](Screenshoot/04_tentang_kami.png)
+
+### 10. Autentikasi Pengguna
+
+| Masuk (Login) | Daftar Akun (Register) |
+| :---: | :---: |
+| ![Login](Screenshoot/06_login.png) | ![Register](Screenshoot/07_register.png) |
