@@ -32,4 +32,4 @@
 
 | Masuk (Login) | Daftar Akun (Register) |
 | :---: | :---: |
-| ![Login](Screenshoot/06_login.png) | ![Register](Screenshoot/07_register.png) |
+| ![Login](Screenshoot/06_login.png) | ![Register](Screenshoot/08_regis.png) |
