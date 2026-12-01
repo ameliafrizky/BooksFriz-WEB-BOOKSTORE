@@ -25,7 +25,7 @@
 ### 8. Pesan Masuk dari Pelanggan (Admin)
 ![Admin Pesan Masuk](Screenshoot/09_admin_pesan_masuk.png)
 
-### 9. Tentang BooksVy
+### 9. Tentang BooksFriz
 ![Tentang Kami](Screenshoot/04_tentang_kami.png)
 
 ### 10. Autentikasi Pengguna
